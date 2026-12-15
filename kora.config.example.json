@@ -1,0 +1,58 @@
+{
+  "name": "Kora",
+  "port": 3890,
+  "workspaceDir": ".kora/workspace",
+  "activeProvider": "codex-cli",
+  "providers": {
+    "codex-cli": {
+      "type": "codex-cli",
+      "command": "codex",
+      "fastReasoning": "low",
+      "deepReasoning": "medium",
+      "ephemeral": true
+    },
+    "gemini-cli": {
+      "type": "gemini-cli",
+      "command": "gemini"
+    },
+    "coding-plan": {
+      "type": "openai-compat",
+      "baseUrl": "https://api.minimax.chat/v1",
+      "apiKeyEnv": "KORA_CODING_PLAN_KEY",
+      "model": "MiniMax-M2.5"
+    }
+  },
+  "security": {
+    "allowLocalFileWrite": true,
+    "snapshotBeforeWrite": true,
+    "requireApprovalForHighRisk": true,
+    "protectedPaths": [
+      "C:\\Windows",
+      "C:\\Program Files",
+      "/System",
+      "/etc",
+      "/usr",
+      "~/.ssh",
+      "~/.gnupg",
+      "~/.codex",
+      "~/.gemini",
+      "~/.claude"
+    ]
+  },
+  "skills": {
+    "allowDesktopSkills": false
+  },
+  "schedule": {
+    "nightlyReviewCron": "02:30",
+    "preventWindowsSleep": true,
+    "routines": [
+      {
+        "id": "daily-brief",
+        "name": "每日例行整理",
+        "time": "09:00",
+        "enabled": false,
+        "prompt": "结合我的长期记忆和近期未完成待办，整理一份今日重点清单和简要建议，生成文档发给我。"
+      }
+    ]
+  }
+}

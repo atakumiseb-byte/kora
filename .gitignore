@@ -1,0 +1,18 @@
+# Runtime private state (tokens, SQLite database, secrets, persona, snapshots, logs)
+.kora/
+*.db
+*.db-shm
+*.db-wal
+*.log
+*.bak
+.env
+.env.*
+!.env.example
+kora.config.json
+qr-login.png
+
+# Dependencies & build
+node_modules/
+dist/
+.DS_Store
+Thumbs.db

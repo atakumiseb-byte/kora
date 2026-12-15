@@ -1,0 +1,30 @@
+{
+  "name": "kora",
+  "version": "0.1.0",
+  "description": "A lightweight, local-first AI companion & background worker that lives inside your WeChat 1v1 chat — powered by your existing subscriptions.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "bin": {
+    "kora": "./bin/kora.mjs"
+  },
+  "scripts": {
+    "start": "node bin/kora.mjs start",
+    "login": "node bin/kora.mjs login",
+    "status": "node bin/kora.mjs status",
+    "doctor": "node bin/kora.mjs doctor",
+    "reset": "node bin/kora.mjs reset",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/smoke.test.ts tests/adversarial.test.ts"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.8.3"
+  }
+}

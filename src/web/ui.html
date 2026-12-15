@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kora — Local WeChat Agent Console</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #12151b;
+      --surface-2: #171b23;
+      --border: #222733;
+      --text: #eef1f6;
+      --muted: #8a94a6;
+      --accent: #34d399;
+      --accent-soft: rgba(52, 211, 153, 0.12);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.14);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --sans: "Inter", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    .shell {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 24px 48px;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #06130d;
+      font-size: 16px;
+      letter-spacing: -0.04em;
+    }
+    .brand h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .badges { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .pill.live { border-color: rgba(52,211,153,0.35); background: var(--accent-soft); color: #a7f3d0; }
+    .pill.warn { border-color: rgba(245,158,11,0.45); background: var(--warn-soft); color: #fde68a; }
+    .pill.shield { color: #cbd5e1; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .dot.warn { background: var(--warn); }
+
+    .err-banner {
+      display: none;
+      margin-bottom: 18px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      background: var(--danger-soft);
+      color: #fecaca;
+      font-size: 13px;
+    }
+    .err-banner.show { display: block; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .metric-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .metric-val { font-family: var(--mono); font-size: 22px; font-weight: 600; letter-spacing: -0.03em; }
+    .metric-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .metric-val.green { color: var(--accent); }
+    .metric-val.warn { color: var(--warn); }
+
+    .qr-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      background: linear-gradient(135deg, #12191d 0%, #11151c 100%);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      border-radius: 16px;
+      padding: 22px 26px;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+    }
+    .qr-banner.show { display: flex; }
+    .qr-copy { max-width: 560px; }
+    .qr-copy h2 { font-size: 17px; margin-bottom: 8px; }
+    .qr-copy p { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .qr-box {
+      background: #ffffff;
+      padding: 10px;
+      border-radius: 12px;
+      width: 210px;
+      height: 210px;
+      display: grid;
+      place-items: center;
+    }
+    .qr-box img { width: 190px; height: 190px; display: block; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255,255,255,0.015);
+      gap: 10px;
+    }
+    .panel-head h3 { font-size: 13px; font-weight: 600; color: #d8dee9; letter-spacing: 0.01em; }
+    .panel-body { padding: 14px 16px; }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .btn:hover { border-color: #3a4358; background: #1e2430; }
+    .btn.primary { border-color: rgba(52,211,153,0.45); background: var(--accent-soft); color: #a7f3d0; }
+    .btn.danger { border-color: rgba(248,113,113,0.35); color: #fca5a5; }
+
+    .list { display: flex; flex-direction: column; gap: 10px; max-height: 460px; overflow-y: auto; }
+    .list.auto-fit { max-height: none; overflow: visible; }
+    .msg {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .msg.assistant { border-color: rgba(52,211,153,0.22); background: rgba(52,211,153,0.04); }
+    .msg-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-bottom: 4px; font-family: var(--mono); gap: 8px; }
+    .msg-body { white-space: pre-wrap; word-break: break-word; font-size: 13px; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-family: var(--mono);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .tag.done { color: var(--accent); border-color: rgba(52,211,153,0.35); }
+    .tag.running { color: #60a5fa; border-color: rgba(96,165,250,0.35); }
+    .tag.waiting_approval { color: var(--warn); border-color: rgba(245,158,11,0.45); background: var(--warn-soft); }
+    .tag.failed { color: var(--danger); border-color: rgba(248,113,113,0.35); }
+
+    textarea, input[type="text"], input[type="password"], select {
+      width: 100%;
+      background: #0d1015;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-family: var(--sans);
+      font-size: 13px;
+      outline: none;
+    }
+    textarea:focus, input:focus, select:focus { border-color: rgba(52,211,153,0.5); }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      margin-bottom: 8px;
+    }
+    .toggle-row:last-child { margin-bottom: 0; }
+    .toggle-info { font-size: 12px; }
+    .toggle-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .engine-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 680px) { .engine-grid { grid-template-columns: 1fr; } }
+    .engine-btn {
+      text-align: left;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .engine-btn.active { border-color: rgba(52,211,153,0.55); background: var(--accent-soft); }
+    .engine-btn .e-name { font-family: var(--mono); font-size: 12px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .engine-btn .e-desc { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .empty { color: var(--muted); font-size: 12px; padding: 14px 4px; text-align: center; }
+    .timeline-item {
+      display: flex;
+      gap: 10px;
+      align-items: baseline;
+      font-size: 12px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #1d222d;
+    }
+    .timeline-item:last-child { border-bottom: none; }
+    .t-time { font-family: var(--mono); color: var(--muted); flex-shrink: 0; font-size: 11px; }
+    .t-title { color: var(--text); font-weight: 500; }
+    .t-detail { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="logo">K</div>
+        <div>
+          <h1>Kora</h1>
+          <p>Local-First WeChat 1v1 Personal AI Assistant</p>
+        </div>
+      </div>
+      <div class="badges">
+        <span id="connPill" class="pill"><span id="connDot" class="dot"></span><span id="connText">正在检测状态...</span></span>
+        <span class="pill shield">隐私隔离：仅接收本机器人 1v1 消息，绝不读取私人聊天记录</span>
+        <button class="btn primary" id="btnLogin">微信扫码绑定</button>
+        <button class="btn" id="btnReview">立即触发复盘</button>
+        <button class="btn danger" id="btnReset">一键清空本地数据</button>
+      </div>
+    </header>
+
+    <div id="errBanner" class="err-banner"></div>
+
+    <section id="qrBanner" class="qr-banner">
+      <div class="qr-copy">
+        <h2 id="qrTitle">请使用手机微信扫一扫绑定 Kora</h2>
+        <p id="qrDesc">使用微信官方个人 1v1 机器人（iLink）通道。扫码后仅会在你的微信里新增一个独立对话框，绝不同步或读取你与好友、群聊的任何私人记录。</p>
+        <div id="verifyRow" class="row" style="display:none; max-width: 340px; margin-top: 10px;">
+          <input id="verifyInput" type="text" placeholder="手机端若要求数字配对码，填这里" />
+          <button class="btn primary" id="btnVerify">提交配对码</button>
+        </div>
+      </div>
+      <div class="qr-box">
+        <img id="qrImg" alt="WeChat QR Code" />
+      </div>
+    </section>
+
+    <section class="metrics">
+      <div class="card">
+        <div class="metric-label">当前推理引擎</div>
+        <div id="mEngine" class="metric-val" style="font-size:17px;">检测中...</div>
+        <div id="mModel" class="metric-sub">自动检测本机 CLI 或兼容接口</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">累计 Tokens 消耗</div>
+        <div id="mTokens" class="metric-val green">0</div>
+        <div id="mTokenSub" class="metric-sub">按当前所选订阅或接口计费</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">长期记忆 / 本地技能</div>
+        <div id="mMem" class="metric-val">0 / 0</div>
+        <div id="mSkillsSub" class="metric-sub">SQLite 本地持久化</div>
+      </div>
+      <div class="card">
+        <div class="metric-label">后台任务 / 文件快照</div>
+        <div id="mTasks" class="metric-val">0 / 0</div>
+        <div id="mSnaps" class="metric-sub">0 份可回滚快照</div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>微信 1v1 实时对话流</h3>
+            <span class="tag" id="msgCountTag">0 条消息</span>
+          </div>
+          <div class="panel-body">
+            <div id="msgList" class="list"><div class="empty">扫码绑定后，在手机微信发一句“在吗”试试看。</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>后台异步任务 & 审批确认</h3>
+            <span class="tag" id="approvalTag">0 待确认</span>
+          </div>
+          <div class="panel-body">
+            <div id="taskList" class="list auto-fit"><div class="empty">还没有后台任务。在微信说“帮我整理一份...”即可自动异步执行并回传文件。</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="panel">
+          <div class="panel-head">
+            <h3>模型引擎与接口设置</h3>
+            <span id="engineReadyTag" class="tag">检测中</span>
+          </div>
+          <div class="panel-body">
+            <div id="engineGrid" class="engine-grid"></div>
+            <div id="codingPlanBox" style="border-top: 1px dashed var(--border); padding-top: 12px;">
+              <div class="field">
+                <label>OpenAI 兼容接口快速预设</label>
+                <select id="cpPreset"></select>
+              </div>
+              <div class="row" style="margin-bottom: 10px;">
+                <div style="flex:1;">
+                  <label style="display:block;font-size:11px;color:var(--muted);margin-bottom:4px;">接口地址 (Base URL)</label>
+                  <input id="cpBaseUrl" type="text" placeholder="https://api.minimax.chat/v1" />
+                </div>
+                <div style="width:155px;">
+                  <label style="display:block;font-size:11px;color:var(--muted);margin-bottom:4px;">模型名称</label>
+                  <input id="cpModel" type="text" placeholder="MiniMax-M2.5" />
+                </div>
+              </div>
+              <div class="field">
+                <label id="cpKeyLabel">API Key（仅保存在本机 .kora/secrets.json，绝不上传第三方中转）</label>
+                <div class="row">
+                  <input id="cpApiKey" type="password" placeholder="粘贴 API Key，留空则保留原 Key（切换域名时需重填）" />
+                  <button class="btn primary" style="white-space:nowrap;" id="btnSaveCp">保存并启用</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>技能授权与定时任务</h3>
+            <span class="tag" id="skillModeTag">仅 Kora 目录</span>
+          </div>
+          <div class="panel-body">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <div>授权复用本机桌面端 Skills</div>
+                <div class="toggle-sub">开启后才扫描 ~/.agents / ~/.codex / ~/.gemini / ~/.claude 下的 SKILL.md（默认关闭以保护隐私）</div>
+              </div>
+              <button class="btn" id="btnToggleDesktopSkills">未开启</button>
+            </div>
+            <div id="routineList" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>人设与用户档案（soul.md / user.md）</h3>
+            <button class="btn primary" id="btnSavePersona">保存设定</button>
+          </div>
+          <div class="panel-body">
+            <div class="field">
+              <label>助手人设（soul.md）</label>
+              <textarea id="soulInput" rows="5"></textarea>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label>我的称呼与偏好（user.md）</label>
+              <textarea id="userInput" rows="4"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>长期记忆库</h3>
+            <span class="tag">SQLite WAL</span>
+          </div>
+          <div class="panel-body">
+            <div id="memList" class="list auto-fit"><div class="empty">在微信里说“记住：...”或自然聊天，重要偏好会自动沉淀到这里。</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>文件快照“后悔药”</h3>
+            <button class="btn" id="btnRevertSnap">撤回上一步</button>
+          </div>
+          <div class="panel-body">
+            <div id="snapList" class="list auto-fit"><div class="empty">每次改动或新建文件前自动留存快照，微信发“撤回”即可还原。</div></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>系统实时运行轨迹</h3>
+            <span class="tag">Local-First</span>
+          </div>
+          <div class="panel-body">
+            <div id="eventList" class="list" style="max-height:220px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let personaDirty = false;
+    let cpDirty = false;
+    let cachedPresets = [];
+    let lastQrDataUrl = '';
+    let desktopSkillsEnabled = false;
+
+    const soulEl = document.getElementById('soulInput');
+    const userEl = document.getElementById('userInput');
+    const cpBaseUrlEl = document.getElementById('cpBaseUrl');
+    const cpModelEl = document.getElementById('cpModel');
+    const engineGridEl = document.getElementById('engineGrid');
+    const routineListEl = document.getElementById('routineList');
+
+    soulEl.addEventListener('input', () => { personaDirty = true; });
+    userEl.addEventListener('input', () => { personaDirty = true; });
+    cpBaseUrlEl.addEventListener('input', () => { cpDirty = true; });
+    cpModelEl.addEventListener('input', () => { cpDirty = true; });
+
+    document.getElementById('cpPreset').addEventListener('change', applyPreset);
+    document.getElementById('btnSaveCp').addEventListener('click', saveCodingPlan);
+    document.getElementById('btnLogin').addEventListener('click', triggerLogin);
+    document.getElementById('btnVerify').addEventListener('click', submitVerify);
+    document.getElementById('btnSavePersona').addEventListener('click', savePersona);
+    document.getElementById('btnRevertSnap').addEventListener('click', revertSnapshot);
+    document.getElementById('btnReview').addEventListener('click', triggerReview);
+    document.getElementById('btnReset').addEventListener('click', resetAll);
+    document.getElementById('btnToggleDesktopSkills').addEventListener('click', toggleDesktopSkills);
+
+    engineGridEl.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-provider-id]');
+      if (!btn) return;
+      void switchProvider(btn.dataset.providerId);
+    });
+
+    routineListEl.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('button[data-routine-id]');
+      if (!btn) return;
+      const next = btn.dataset.routineEnabled !== 'true';
+      void toggleRoutine(btn.dataset.routineId, next);
+    });
+
+    async function postJson(path, payload) {
+      const r = await fetch(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: payload === undefined ? undefined : JSON.stringify(payload),
+      });
+      return r.json();
+    }
+
+    async function refresh() {
+      try {
+        const res = await fetch('/api/state', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        render(data);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '';
+      return new Date(iso).toLocaleTimeString('zh-CN', { hour12: false });
+    }
+
+    function awakeLabel(platform, enabled) {
+      if (!enabled) return '防休眠守护已关闭';
+      if (platform === 'win32') return 'Windows 防休眠守护运行中';
+      if (platform === 'darwin') return 'macOS caffeinate 防休眠守护运行中';
+      return 'Linux 后台常驻运行中';
+    }
+
+    function render(d) {
+      const ch = d.channel || {};
+      const connPill = document.getElementById('connPill');
+      const connDot = document.getElementById('connDot');
+      const connText = document.getElementById('connText');
+
+      if (ch.connected) {
+        connPill.className = 'pill live';
+        connDot.className = 'dot live';
+        connText.textContent = `微信 1v1 已在线 (${ch.accountHint || '已绑定'})`;
+      } else if (ch.loginState === 'qr_ready') {
+        connPill.className = 'pill';
+        connDot.className = 'dot warn';
+        connText.textContent = '等待手机微信扫码...';
+      } else if (ch.loginState === 'scanned') {
+        connPill.className = 'pill';
+        connDot.className = 'dot warn';
+        connText.textContent = '已扫码，请在手机端点击确认';
+      } else if (ch.loginState === 'need_verifycode') {
+        connPill.className = 'pill';
+        connDot.className = 'dot warn';
+        connText.textContent = '请在下方输入手机端数字配对码';
+      } else if (ch.loginState === 'stale_token') {
+        connPill.className = 'pill warn';
+        connDot.className = 'dot warn';
+        connText.textContent = '登录凭证过期，请重新扫码';
+      } else {
+        connPill.className = 'pill';
+        connDot.className = 'dot';
+        connText.textContent = '未绑定微信';
+      }
+
+      const errBanner = document.getElementById('errBanner');
+      if (ch.lastError) {
+        errBanner.textContent = `通道提示：${ch.lastError}`;
+        errBanner.className = 'err-banner show';
+      } else {
+        errBanner.className = 'err-banner';
+      }
+
+      const qrBanner = document.getElementById('qrBanner');
+      if (ch.qrDataUrl && !ch.connected) {
+        qrBanner.className = 'qr-banner show';
+        if (lastQrDataUrl !== ch.qrDataUrl) {
+          document.getElementById('qrImg').src = ch.qrDataUrl;
+          lastQrDataUrl = ch.qrDataUrl;
+        }
+        document.getElementById('verifyRow').style.display = ch.loginState === 'need_verifycode' ? 'flex' : 'none';
+        if (ch.loginState === 'scanned') {
+          document.getElementById('qrTitle').textContent = '扫码成功！请在手机微信点击「确认登录」';
+        } else if (ch.loginState === 'need_verifycode') {
+          document.getElementById('qrTitle').textContent = '手机微信需要输入数字配对码';
+        } else {
+          document.getElementById('qrTitle').textContent = '请使用手机微信扫一扫绑定 Kora';
+        }
+      } else {
+        qrBanner.className = 'qr-banner';
+        lastQrDataUrl = '';
+      }
+
+      const statuses = d.provider.statuses || [];
+      const activeInfo = statuses.find(s => s.id === d.provider.activeId) || {};
+      const mEngine = document.getElementById('mEngine');
+      mEngine.textContent = d.provider.activeId;
+      mEngine.className = d.provider.activeReady ? 'metric-val' : 'metric-val warn';
+      document.getElementById('mModel').textContent = d.provider.activeReady
+        ? `${activeInfo.model || 'default'} · 已就绪`
+        : '尚未就绪 · 请在右侧完成引擎配置';
+      document.getElementById('mTokens').textContent = (d.stats.totalTokens || 0).toLocaleString();
+      document.getElementById('mTokenSub').textContent = activeInfo.type === 'openai-compat'
+        ? '走兼容接口套餐或 API 额度'
+        : '走本机 CLI 订阅额度';
+      const skillsCount = d.skills ? d.skills.count : 0;
+      document.getElementById('mMem').textContent = `${d.stats.totalMemories} / ${skillsCount}`;
+      document.getElementById('mSkillsSub').textContent = `SQLite 本地记忆 · 已挂载 ${skillsCount} 个技能`;
+      document.getElementById('mTasks').textContent = `${d.stats.completedTasks} / ${d.stats.totalTasks}`;
+      document.getElementById('mSnaps').textContent = `${d.stats.totalSnapshots} 份快照 · ${awakeLabel(d.platform, Boolean(d.schedule?.preventWindowsSleep))}`;
+
+      const readyTag = document.getElementById('engineReadyTag');
+      readyTag.textContent = d.provider.activeReady ? '引擎已就绪' : '待配置引擎';
+      readyTag.className = d.provider.activeReady ? 'tag done' : 'tag waiting_approval';
+
+      engineGridEl.innerHTML = statuses.map(s => `
+        <button class="engine-btn ${s.id === d.provider.activeId ? 'active' : ''}" data-provider-id="${esc(s.id)}">
+          <div class="e-name">
+            <span>${esc(s.id)}</span>
+            <span class="dot ${s.ready ? 'live' : 'warn'}"></span>
+          </div>
+          <div class="e-desc">${esc(s.reason)}</div>
+        </button>
+      `).join('');
+
+      if (!cachedPresets.length && Array.isArray(d.provider.presets)) {
+        cachedPresets = d.provider.presets;
+        const sel = document.getElementById('cpPreset');
+        sel.innerHTML = '<option value="">-- 选择 OpenAI 兼容服务预设自动填充 --</option>' +
+          cachedPresets.map(p => `<option value="${esc(p.id)}">${esc(p.label)}</option>`).join('');
+      }
+      const cpCfg = statuses.find(s => s.id === 'coding-plan');
+      if (cpCfg) {
+        if (!cpDirty) {
+          cpBaseUrlEl.value = cpCfg.baseUrl || '';
+          cpModelEl.value = cpCfg.model || '';
+        }
+        document.getElementById('cpKeyLabel').textContent = cpCfg.hasKey
+          ? `API Key（已保存：${cpCfg.keyMasked}，仅存本机 .kora/secrets.json）`
+          : 'API Key（仅保存在本机 .kora/secrets.json，绝不上传第三方中转）';
+      }
+
+      desktopSkillsEnabled = Boolean(d.skills?.allowDesktopSkills);
+      const skillBtn = document.getElementById('btnToggleDesktopSkills');
+      skillBtn.textContent = desktopSkillsEnabled ? '已开启' : '未开启';
+      skillBtn.className = desktopSkillsEnabled ? 'btn primary' : 'btn';
+      const skillModeTag = document.getElementById('skillModeTag');
+      skillModeTag.textContent = desktopSkillsEnabled ? '含本机桌面端 Skills' : '仅 .kora/skills';
+      skillModeTag.className = desktopSkillsEnabled ? 'tag done' : 'tag';
+
+      const routines = d.schedule?.routines || [];
+      routineListEl.innerHTML = routines.map(r => `
+        <div class="toggle-row">
+          <div class="toggle-info">
+            <div>${esc(r.name)} <span class="tag">${esc(r.time)}</span></div>
+            <div class="toggle-sub">${esc(r.prompt)}</div>
+          </div>
+          <button class="btn ${r.enabled ? 'primary' : ''}" data-routine-id="${esc(r.id)}" data-routine-enabled="${r.enabled ? 'true' : 'false'}">
+            ${r.enabled ? '已开启' : '未开启'}
+          </button>
+        </div>
+      `).join('');
+
+      document.getElementById('msgCountTag').textContent = `${d.stats.totalMessages || 0} 条消息`;
+      const msgList = document.getElementById('msgList');
+      const wasNearBottom = msgList.scrollHeight - msgList.scrollTop - msgList.clientHeight < 40;
+      if (d.messages.length) {
+        const recent = d.messages.slice(-12);
+        msgList.innerHTML = recent.map(m => `
+          <div class="msg ${esc(m.role)}">
+            <div class="msg-meta"><span>${m.role === 'user' ? '微信 · 我' : 'Kora'}</span><span>${fmtTime(m.created_at)}</span></div>
+            <div class="msg-body">${esc(m.content)}</div>
+          </div>
+        `).join('');
+        if (wasNearBottom) msgList.scrollTop = msgList.scrollHeight;
+      } else {
+        msgList.innerHTML = '<div class="empty">扫码绑定后，在手机微信发一句“在吗”试试看。</div>';
+      }
+
+      document.getElementById('approvalTag').textContent = `${d.stats.openApprovals} 待确认`;
+      const taskList = document.getElementById('taskList');
+      if (d.tasks.length) {
+        taskList.innerHTML = d.tasks.map(t => `
+          <div class="msg">
+            <div class="msg-meta">
+              <span>#${t.id} ${esc(t.title)}</span>
+              <span class="tag ${esc(t.status)}">${esc(t.status)}</span>
+            </div>
+            <div class="msg-body">${esc(t.result || t.instruction)}</div>
+            ${t.deliverable_path ? `<div class="metric-sub" style="margin-top:6px;">成果文件：${esc(t.deliverable_path.split(/[\\\\/]/).pop())}</div>` : ''}
+          </div>
+        `).join('');
+      } else {
+        taskList.innerHTML = '<div class="empty">还没有后台任务。在微信说“帮我整理一份...”即可自动异步执行并回传文件。</div>';
+      }
+
+      const memList = document.getElementById('memList');
+      if (d.memories.length) {
+        memList.innerHTML = d.memories.map(m => `
+          <div class="msg">
+            <div class="msg-meta"><span class="tag">${esc(m.layer)} · 权重 ${m.importance}</span><span>命中 ${m.hits} 次</span></div>
+            <div class="msg-body">${esc(m.summary)}</div>
+          </div>
+        `).join('');
+      } else {
+        memList.innerHTML = '<div class="empty">在微信里说“记住：...”或自然聊天，重要偏好会自动沉淀到这里。</div>';
+      }
+
+      if (!personaDirty && d.persona) {
+        if (typeof d.persona.soul === 'string') soulEl.value = d.persona.soul;
+        if (typeof d.persona.userProfile === 'string') userEl.value = d.persona.userProfile;
+      }
+
+      const snapList = document.getElementById('snapList');
+      if (d.snapshots && d.snapshots.length) {
+        snapList.innerHTML = d.snapshots.slice(0, 5).map(s => `
+          <div class="msg">
+            <div class="msg-meta">
+              <span class="tag ${s.reverted ? '' : 'done'}">${s.reverted ? '已撤回' : esc(s.action)}</span>
+              <span>${fmtTime(s.created_at)}</span>
+            </div>
+            <div class="msg-body" style="font-family:var(--mono);font-size:11px;">${esc(s.fileName)}</div>
+          </div>
+        `).join('');
+      } else {
+        snapList.innerHTML = '<div class="empty">每次改动或新建文件前自动留存快照，微信发“撤回”即可还原。</div>';
+      }
+
+      const eventList = document.getElementById('eventList');
+      eventList.innerHTML = d.events.slice(0, 12).map(e => `
+        <div class="timeline-item">
+          <span class="t-time">${fmtTime(e.created_at)}</span>
+          <span class="t-title">${esc(e.title)}</span>
+          <span class="t-detail">${esc(e.detail)}</span>
+        </div>
+      `).join('') || '<div class="empty">暂无运行事件</div>';
+    }
+
+    function applyPreset() {
+      const id = document.getElementById('cpPreset').value;
+      const preset = cachedPresets.find(p => p.id === id);
+      if (!preset) return;
+      cpBaseUrlEl.value = preset.baseUrl;
+      cpModelEl.value = preset.model;
+      cpDirty = true;
+    }
+
+    async function switchProvider(providerId) {
+      const d = await postJson('/api/provider/switch', { providerId });
+      if (!d.ok) alert(d.error || '切换失败');
+      refresh();
+    }
+
+    async function saveCodingPlan() {
+      const baseUrl = cpBaseUrlEl.value.trim();
+      const model = cpModelEl.value.trim();
+      const apiKey = document.getElementById('cpApiKey').value.trim();
+      const d = await postJson('/api/provider/configure', { activeProvider: 'coding-plan', baseUrl, model, apiKey });
+      alert(d.message || d.error || '已保存');
+      if (d.ok) {
+        document.getElementById('cpApiKey').value = '';
+        cpDirty = false;
+      }
+      refresh();
+    }
+
+    async function toggleDesktopSkills() {
+      const next = !desktopSkillsEnabled;
+      if (next && !confirm('开启后，Kora 会读取你本机 ~/.agents、~/.codex、~/.gemini、~/.claude 目录下的 SKILL.md 并在后台任务匹配时发给当前所选模型。确认授权吗？')) {
+        return;
+      }
+      const d = await postJson('/api/skills/settings', { allowDesktopSkills: next });
+      if (!d.ok) alert(d.error || '设置失败');
+      refresh();
+    }
+
+    async function toggleRoutine(id, enabled) {
+      const d = await postJson('/api/schedule/routines', { id, enabled });
+      if (!d.ok) alert(d.error || '设置失败');
+      refresh();
+    }
+
+    async function triggerLogin() {
+      await postJson('/api/login/start', {});
+      setTimeout(refresh, 400);
+    }
+
+    async function submitVerify() {
+      const code = document.getElementById('verifyInput').value.trim();
+      if (!code) return;
+      await postJson('/api/login/verify', { code });
+      document.getElementById('verifyInput').value = '';
+    }
+
+    async function savePersona() {
+      const d = await postJson('/api/persona', { soul: soulEl.value, userProfile: userEl.value });
+      if (d.ok) {
+        personaDirty = false;
+        alert('人设与用户档案已保存，将在下一轮对话生效。');
+      } else {
+        alert(d.error || '保存失败');
+      }
+      refresh();
+    }
+
+    async function revertSnapshot() {
+      const d = await postJson('/api/snapshot/revert', {});
+      alert(d.message || d.error);
+      refresh();
+    }
+
+    async function triggerReview() {
+      const d = await postJson('/api/review/trigger', {});
+      alert(d.message || d.error);
+      refresh();
+    }
+
+    async function resetAll() {
+      if (!confirm('确认彻底清空 Kora 的全部本地对话、记忆、任务、快照、API 密钥和微信绑定凭据吗？')) return;
+      const d = await postJson('/api/reset', {});
+      alert(d.message || d.error);
+      if (d.ok) {
+        personaDirty = false;
+        cpDirty = false;
+        lastQrDataUrl = '';
+      }
+      refresh();
+    }
+
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>
