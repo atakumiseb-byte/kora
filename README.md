@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="Kora — 瘦黑猫与胖字 Kora" width="100%" />
+  <img src="docs/assets/banner-v2.svg?v=2" alt="Kora — 住在你微信里的私人 AI 搭档" width="100%" />
 </p>
 
 <h1 align="center">Kora</h1>
