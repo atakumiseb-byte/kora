@@ -13,7 +13,7 @@
   <img src="https://img.shields.io/badge/%E6%9C%AC%E5%9C%B0%E4%BC%98%E5%85%88-zero%20API%20fee-blue" alt="本地优先，零 API 费" />
 </p>
 
-<p align="center">[中文说明](./README.zh-CN.md) · [更新日志](./CHANGELOG.md)</p>
+<p align="center"><a href="./README.zh-CN.md">中文说明</a> · <a href="./CHANGELOG.md">更新日志</a></p>
 
 ---
 
@@ -46,11 +46,7 @@ Kora 把你的 AI 搭档直接放进微信 1v1 对话里：你像发微信一样
 环境要求：Node.js >= 22.5。
 
 ```bash
-git clone https://github.com/atakumiseb-byte/kora.git
-cd kora
-npm install
-npm run build
-npm start
+git clone https://github.com/atakumiseb-byte/kora.git && cd kora && npm install && npm run build && npm start
 ```
 
 启动后打开控制台，按提示用微信扫码绑定 1v1 会话，即可在微信里和 Kora 对话。
