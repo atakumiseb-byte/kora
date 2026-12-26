@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFBF2"/>
+      <stop offset="0.55" stop-color="#F3FAF5"/>
+      <stop offset="1" stop-color="#EAF6EE"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="400" rx="36" fill="url(#bg)"/>
+  <circle cx="1080" cy="40" r="150" fill="#DDF0E3" opacity="0.7"/>
+  <circle cx="90" cy="370" r="120" fill="#FFF0D6" opacity="0.8"/>
+  <circle cx="180" cy="90" r="7" fill="#07C160" opacity="0.55"/>
+  <circle cx="1010" cy="300" r="9" fill="#F5B84C" opacity="0.7"/>
+  <circle cx="950" cy="110" r="5" fill="#07C160" opacity="0.45"/>
+  <text x="600" y="185" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="165" font-weight="900" letter-spacing="4" fill="#14231A" stroke="#14231A" stroke-width="8" paint-order="stroke">Kora<tspan fill="#07C160" stroke="#07C160">.</tspan></text>
+  <text x="600" y="258" text-anchor="middle" font-family="sans-serif" font-size="42" font-weight="700" letter-spacing="3" fill="#24513A">住在你微信里的私人 AI 搭档</text>
+  <g font-family="sans-serif" font-size="25" font-weight="700">
+    <rect x="330" y="295" width="160" height="48" rx="24" fill="#FFFFFF" stroke="#CDE7D6"/>
+    <text x="410" y="328" text-anchor="middle" fill="#2F6B4F">本地优先</text>
+    <rect x="515" y="295" width="170" height="48" rx="24" fill="#07C160"/>
+    <text x="600" y="328" text-anchor="middle" fill="#FFFFFF">官方 1v1</text>
+    <rect x="710" y="295" width="160" height="48" rx="24" fill="#FFFFFF" stroke="#F2DDB4"/>
+    <text x="790" y="328" text-anchor="middle" fill="#8A5A12">零 API 费</text>
+  </g>
+</svg>
